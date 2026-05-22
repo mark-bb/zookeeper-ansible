@@ -1,0 +1,7 @@
+{% if zk_with_sasl %}
+{{ 'SERVER_JVMFLAGS="${SERVER_JVMFLAGS} -Djava.security.auth.login.config=' ~ zk_jaas ~ ' -Dsun.security.krb5.debug=true -Dsun.security.jgss.debug=true -Dorg.apache.hadoop.security=DEBUG" ' }}
+# {{ 'SERVER_JVMFLAGS="${SERVER_JVMFLAGS} -Djava.security.auth.login.config=' ~ zk_jaas ~ '" ' }}
+{% endif %}  
+{% if zk_superDigest is defined %}  
+{{ 'SERVER_JVMFLAGS="${SERVER_JVMFLAGS} -Dzookeeper.DigestAuthenticationProvider.superDigest=' ~ zk_superDigest.username ~ ':' ~ zk_superDigest_hash ~'"' }}
+{% endif %}  

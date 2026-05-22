@@ -1,0 +1,37 @@
+{% if zk_with_sasl_digest | bool %}
+Server {
+       org.apache.zookeeper.server.auth.DigestLoginModule required
+       user_super="{{ zk_superDigest.password }}";
+};
+{% elif zk_with_sasl_kerberos | bool %}
+Server {
+       com.sun.security.auth.module.Krb5LoginModule required
+       doNotPrompt=true
+       useKeyTab=true
+       keyTab="{{ zk_kerberos_keytab }}"
+       storeKey=true
+       useTicketCache=false
+       principal="{{ zk_kerberos_principal }}"
+;};
+
+QuorumServer {
+       com.sun.security.auth.module.Krb5LoginModule required
+       doNotPrompt=true
+       useKeyTab=true
+       keyTab="{{ zk_kerberos_keytab }}"
+       storeKey=true
+       useTicketCache=false
+       principal="{{ zk_kerberos_principal }}"
+;};
+
+QuorumLearner {
+       com.sun.security.auth.module.Krb5LoginModule required
+       doNotPrompt=true
+       useKeyTab=true
+       keyTab="{{ zk_kerberos_keytab }}"
+       storeKey=true
+       useTicketCache=false
+       principal="{{ zk_kerberos_principal }}"
+;};
+{% endif %}
+

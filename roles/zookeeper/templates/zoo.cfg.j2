@@ -1,0 +1,102 @@
+tickTime={{ zk_tickTime }}
+dataDir={{ zk_dataDir }}
+dataLogDir={{ zk_dataLogDir }}
+
+{{ (not (zk_with_ssl | bool) or (zk_portUnification | bool)) | ternary('clientPort=' ~ zk_clientPort, '') }}
+{% if zk_with_sasl | bool %}
+authProvider.sasl=org.apache.zookeeper.server.auth.SASLAuthenticationProvider
+sessionRequireClientSASLAuth=true
+{% endif %}
+
+{% if zk_with_sasl_kerberos | bool %}
+kerberos.removeHostFromPrincipal=true
+kerberos.removeRealmFromPrincipal=true
+superUser.1={{ zk_kerberos_superUser }}
+quorum.auth.enableSasl=true
+quorum.auth.learnerRequireSasl=true
+quorum.auth.serverRequireSasl=true
+quorum.auth.learner.saslLoginContext=QuorumLearner
+quorum.auth.server.saslLoginContext=QuorumServer
+# quorum.auth.kerberos.servicePrincipal={{ zk_kerberos_principal }}  # wrong!!!
+quorum.auth.kerberos.servicePrincipal={{ zk_kerberos_principal_name ~ '/_HOST' }}
+quorum.cnxn.threads.size=20
+{% endif %}
+
+# The number of ticks that the initial synchronization phase can take
+initLimit=10
+
+# The number of ticks that can pass between sending a request and getting an acknowledgement
+syncLimit=5
+
+# It is the maximum value that client may request and the server will accept.
+# It is Ok to have high maxSessionTimeout on server to allow clients to work with high session timeout if they want.
+# But we request session timeout of 30 seconds by default (you can change it with session_timeout_ms in ClickHouse config).
+maxSessionTimeout=60000000
+
+reconfigEnabled=true
+standaloneEnabled=false
+maxClientCnxns=2000
+autopurge.snapRetainCount=10
+autopurge.purgeInterval=1
+
+#authProvider.super = org.apache.zookeeper.server.auth.DigestAuthenticationProvider
+
+# To avoid seeks ZooKeeper allocates space in the transaction log file in blocks of preAllocSize kilobytes.
+# The default block size is 64M. One reason for changing the size of the blocks is to reduce the block size
+# if snapshots are taken more often. (Also, see snapCount).
+preAllocSize=65536
+
+# ZooKeeper logs transactions to a transaction log. After snapCount transactions are written to a log file a
+# snapshot is started and a new transaction log file is started. The default snapCount is 10,000.
+snapCount=10000
+
+4lw.commands.whitelist=*
+
+## Metrics Providers
+# https://prometheus.io Metrics Exporter
+metricsProvider.className=org.apache.zookeeper.metrics.prometheus.PrometheusMetricsProvider
+metricsProvider.httpPort=7001
+metricsProvider.exportJvmInfo=true
+
+{% if zk_with_ssl | bool %}
+secureClientPort={{ zk_secureClientPort }}
+client.portUnification={{ zk_portUnification }}
+ssl.client.enable=true
+serverCnxnFactory=org.apache.zookeeper.server.NettyServerCnxnFactory
+# No such property in the doc:
+clientCnxnFactory=org.apache.zookeeper.NettyClientCnxnFactory
+# No such property in the doc:
+client.secure=true
+
+sslQuorumReloadCertFiles=true
+client.certReload=true
+
+ssl.protocol=TLSv1.3
+ssl.enabledProtocols=TLSv1.2,TLSv1.3
+ssl.ciphersuites=TLS_AES_128_GCM_SHA256,TLS_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_DHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDH_RSA_WITH_AES_128_GCM_SHA256
+ssl.clientAuth={{ zk_ssl_clientAuth }}
+#ssl.crl=true
+ssl.keyStore.location={{ zk_keystore_file }}
+ssl.keyStore.type=PEM
+ssl.trustStore.location={{ zk_truststore_file }}
+ssl.trustStore.type=PEM
+
+sslQuorum=true
+ssl.quorum.protocol=TLSv1.3
+ssl.quorum.enabledProtocols=TLSv1.2,TLSv1.3
+ssl.quorum.ciphersuites=TLS_AES_128_GCM_SHA256,TLS_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_DHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDH_RSA_WITH_AES_128_GCM_SHA256
+ssl.quorum.clientAuth=need
+#ssl.quorum.crl=true
+ssl.quorum.keyStore.location={{ zk_keystore_file }}
+ssl.quorum.keyStore.type=PEM
+ssl.quorum.trustStore.location={{ zk_truststore_file }}
+ssl.quorum.trustStore.type=PEM
+ssl.hostnameVerification=false
+ssl.quorum.hostnameVerification=false
+{% endif %}  
+
+#server.1=<address1>:<quorum port>:<leader election port>[:role];[[<client port address>:]<client port>][;[<secure client port address>:]<secure client port>]
+{% for host in groups[zk_group_name] %}
+{{ 'server.' ~ loop.index ~ '=' ~ host ~ ':2888:3888:' ~ hostvars[host].zk_role }}
+{% endfor %}
+

@@ -1,0 +1,5 @@
+- name: Set some ZK facts
+  ansible.builtin.set_fact: {"{{ item.key }}":"{{ item.val }}"}
+  with_items:
+    - key: zk_role
+      val: "{{ zk_role }}"

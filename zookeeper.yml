@@ -1,0 +1,15 @@
+---
+- name: Setup variables
+  hosts: zookeepers
+  tasks:
+    - name: Setup variables
+      ansible.builtin.include_tasks: tasks/set-env.yml
+  tags:
+    - always
+
+- name: Zookeeper [un]install
+  hosts: zookeepers
+  roles:
+    - role: zookeeper
+  tags:
+    - zookeeper

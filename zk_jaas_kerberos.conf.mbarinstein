@@ -1,0 +1,9 @@
+Client {
+       com.sun.security.auth.module.Krb5LoginModule required
+       doNotPrompt=true
+       useKeyTab=true
+       keyTab="/home/mbarinstein/zookeeper/zookeeper-ansible/roles/zookeeper/files/keytabs/mbarinstein.keytab"
+       storeKey=true
+       useTicketCache=false
+       principal="mbarinstein@DOMAIN.COM";
+};

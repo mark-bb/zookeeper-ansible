@@ -1,0 +1,19 @@
+[Unit]
+Description=Zookeeper Daemon
+Documentation=http://zookeeper.apache.org
+Requires=network.target
+After=network.target
+
+[Service]    
+Type=forking
+WorkingDirectory={{ zk_home }}
+User={{ zk_user }}
+Group={{ zk_user }}
+{{ 'ExecStart=' ~ zk_home ~ '/bin/zkServer.sh start' }}
+{{ 'ExecStop=' ~ zk_home ~ '/bin/zkServer.sh stop' }}
+{{ 'ExecReload=' ~ zk_home ~ '/bin/zkServer.sh restart' }}
+TimeoutSec=30
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

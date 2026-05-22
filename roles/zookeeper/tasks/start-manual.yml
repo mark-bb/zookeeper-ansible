@@ -1,0 +1,10 @@
+- name: Start Zookeeper
+  ansible.builtin.shell:
+    cmd: "{{ 'sudo -iu ' ~ zk_user ~ ' ' ~ zk_home ~ '/bin/zkServer.sh start' }}"
+
+- name: Waiting for Zookeeper
+  ansible.builtin.wait_for:
+    port:  "{{ zk_with_ssl | bool | ternary(zk_secureClientPort, zk_clientPort) }}"
+    delay: 5
+    timeout: 60
+    msg: "ZK failed to start"

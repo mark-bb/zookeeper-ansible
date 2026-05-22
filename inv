@@ -1,0 +1,4 @@
+[zookeepers]
+astra181-scylla-01.internal
+astra181-scylla-02.internal
+astra181-scylla-03.internal

@@ -1,0 +1,53 @@
+---
+- name: Stop ZK if it's running
+  ansible.builtin.include_tasks: stop.yml
+
+- block:
+  - name: Get superuser hash
+    ansible.builtin.shell:
+      cmd: "{{ 'java -cp \"' ~ zk_home ~ '/lib/*\" org.apache.zookeeper.server.auth.DigestAuthenticationProvider ' ~ zk_superDigest.username ~ ':' ~ zk_superDigest.password ~ ' | tail -1 | cut -d: -f3' }}"
+    register: res
+  
+  - name: Set superuser hash
+    ansible.builtin.set_fact:
+      zk_superDigest_hash: "{{ res.stdout }}"
+  
+  when: zk_superDigest is defined
+
+- name: Set configs
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "{{ item.mode }}"
+    owner: "{{ zk_user}}"
+    group: "{{ zk_user}}"
+  with_items:
+    - { when: "{{ True }}",                src: "zoo.cfg.j2",          dest: "{{ zk_cfg }}",      mode: "0644"}
+    - { when: "{{ True }}",                src: "zookeeper-env.sh.j2", dest: "{{ zk_env_file }}", mode: "0644"}
+    - { when: "{{ zk_with_sasl | bool }}", src: "jaas.conf.j2",        dest: "{{ zk_jaas }}",     mode: "0600"}
+  when: item.when
+
+- name: Copy certs & keytabs
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  with_items:
+    - { when: "{{ zk_with_ssl | bool }}",           src: "{{ lookup('ansible.builtin.fileglob', 'files/cert/' ~ inventory_hostname ~ '.pem' ) }}",                 dest: "{{ zk_keystore_file }}"  , owner: "{{ zk_user }}", group: "{{ zk_user }}", mode: "0600" }
+    - { when: "{{ zk_with_ssl | bool }}",           src: "{{ lookup('ansible.builtin.fileglob', 'files/cert/truststore.pem' ) }}",                                 dest: "{{ zk_truststore_file }}", owner: "{{ zk_user }}", group: "{{ zk_user }}", mode: "0600" }
+    - { when: "{{ zk_with_sasl_kerberos | bool }}", src: "{{ lookup('ansible.builtin.fileglob', 'files/keytabs/' ~ inventory_hostname ~ '.zookeeper.keytab' ) }}", dest: "{{ zk_kerberos_keytab }}", owner: "root",          group: "{{ zk_user }}", mode: "0640" }
+  when: item.when
+
+- name: Set Zookeeper unit file
+  ansible.builtin.template:
+    src: zookeeper.service.j2
+    dest: "{{ '/etc/systemd/system/' ~ zk_service_name }}"
+  register: service_conf
+  
+- name: Reload systemd daemon
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: service_conf.changed
+

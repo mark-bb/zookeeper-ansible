@@ -1,0 +1,53 @@
+---
+- name: Create {{ zk_user }} user
+  ansible.builtin.user:
+    name: "{{ zk_user }}"
+    comment: "Zookeeper user"
+    shell: "/bin/bash"
+
+- name: Check if {{ zk_home }} exists
+  ansible.builtin.stat:
+    path: "{{ zk_home }}"
+  register: res
+
+# Install if not exists
+- block:  
+  - name: Install Zookeeper distro
+    ansible.builtin.unarchive:
+      src: "{{ lookup('ansible.builtin.fileglob', 'files/distrib/apache-zookeeper-*-bin.tar.gz') }}"
+      dest: "{{ zk_home_base }}"
+      owner: "{{ zk_user }}"
+      group: "{{ zk_user }}"
+  
+  - name: Get Zookeeper install directory name
+    ansible.builtin.shell:
+      cmd: "{{ 'ls -d ' ~ zk_home_base ~ '/apache-zookeeper-*' }}"
+    register: zk_install_dir
+  
+  - name: Check existing Zookeeper directories
+    ansible.builtin.assert:
+      that: (zk_install_dir.stdout_lines | length()) == 1
+      fail_msg: "{{ 'There must be the only Zookeeper installation in the ' ~ zk_home_base ~ ' directory' }}"
+  
+  - name: Create a relative softlink to the Zookeeper installation
+    ansible.builtin.file:
+      src: "{{ (zk_install_dir.stdout | ansible.builtin.split('/'))[-1] }}"
+      dest: "{{ zk_home }}"
+      state: link
+      
+  when: not (res.stat.exists | bool)
+ 
+- name: Create Zookeeper directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    owner: "{{ zk_user}}"
+    group: "{{ zk_user}}"
+    mode: "0750"
+    state: directory
+  with_items: "{{ zk_dirs }}"
+  
+- name: Set myid
+  ansible.builtin.copy:
+    content: "{{ (groups[zk_group_name].index(inventory_hostname) | int) + 1 }}"
+    dest: "{{ zk_dataDir ~ '/myid' }}"
+

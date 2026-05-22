@@ -1,0 +1,12 @@
+- name: Start {{ zk_service_name }} serivce
+  ansible.builtin.systemd_service:
+    name: "{{ zk_service_name }}"
+    state: "started"
+
+- name: Waiting for Zookeeper
+  ansible.builtin.wait_for:
+    port:  "{{ zk_with_ssl | bool | ternary(zk_secureClientPort, zk_clientPort) }}"
+    delay: 5
+    timeout: 60
+    msg: "ZK failed to start"
+

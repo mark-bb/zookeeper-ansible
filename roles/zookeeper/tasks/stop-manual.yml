@@ -1,0 +1,18 @@
+- name: Check if ZK PID file exists
+  ansible.builtin.stat:
+    path: "{{ zk_pid_file }}"
+  register: stat_res
+
+- block:
+  - name: "{{ 'Check PID found in: ' ~ zk_pid_file }}"
+    ansible.builtin.shell:
+      cmd: "{{ 'kill -0 $(cat ' ~ zk_pid_file ~ ')' }}"
+    register: res
+    ignore_errors: True
+    
+  - name: Stop ZK if it's running
+    ansible.builtin.shell:
+      cmd: "{{ 'sudo -iu ' ~ zk_user ~ ' ' ~ zk_home ~ '/bin/zkServer.sh stop' }}"
+    when: res.rc == 0
+
+  when: stat_res.stat.exists

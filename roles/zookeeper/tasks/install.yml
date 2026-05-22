@@ -1,0 +1,10 @@
+---
+- name: Setup distro
+  ansible.builtin.include_tasks: setup.yml
+  when: not (zk_config_only | bool)
+
+- name: Config Zookeeper
+  ansible.builtin.include_tasks: config.yml
+
+- name: Start Zookeeper
+  ansible.builtin.include_tasks: start.yml

@@ -1,0 +1,18 @@
+---
+- name: Setup vars
+  ansible.builtin.import_tasks: set-env.yml
+
+- name: Install Zookeeper
+  ansible.builtin.import_tasks: install.yml
+  when:
+    - play_action == "install"
+
+- name: Start Zookeeper
+  ansible.builtin.import_tasks: start.yml
+  when:
+    - play_action == "start"
+
+- name: Stop Zookeeper
+  ansible.builtin.import_tasks: stop.yml
+  when:
+    - play_action == "stop"

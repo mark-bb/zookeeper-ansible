@@ -1,0 +1,47 @@
+zk_config_only: "yes"
+zk_with_ssl: "yes"
+#zk_with_ssl: "no"
+zk_ssl_clientAuth: "none"
+zk_portUnification: "false"
+
+zk_with_sasl_digest: "no"
+zk_with_sasl_kerberos: "yes"
+zk_with_sasl: "{{ (zk_with_sasl_digest | bool) or (zk_with_sasl_kerberos | bool) }}"
+
+zk_kerberos_principal_name: "zookeeper"
+kerberos_realm: "DOMAIN.COM"
+keytabs_path: "/etc/security/keytabs"
+zk_kerberos_principal: "{{ zk_kerberos_principal_name ~ '/' ~ inventory_hostname ~ '@' ~ kerberos_realm }}"
+zk_kerberos_keytab: "{{ keytabs_path ~ '/zookeeper.keytab' }}"
+zk_kerberos_superUser: "hadoop"
+
+zk_clientPort: "2181"
+zk_secureClientPort: "2281"
+zk_role: "participant"
+zk_tickTime: "2000"
+
+zk_home_base: "/opt"
+zk_home: "{{ zk_home_base ~ '/zookeeper' }}"
+zk_user: "zookeeper"
+zk_group_name: "zookeepers"
+
+zk_dataDir: "/zookeeper/data"
+zk_dataLogDir: "/zookeeper/datalog"
+zk_certDir: "{{ zk_home ~ '/cert' }}"
+zk_dirs:
+  - "{{ zk_dataDir }}"
+  - "{{ zk_dataLogDir }}"
+  - "{{ zk_certDir }}"
+
+zk_cfg: "{{ zk_home ~ '/conf/zoo.cfg' }}"
+zk_jaas: "{{ zk_home ~ '/conf/jaas.conf' }}"
+zk_pid_file: "{{ zk_dataDir ~ '/zookeeper_server.pid' }}"
+zk_keystore_file: "{{ zk_certDir ~ '/node.pem' }}"
+zk_truststore_file: "{{ zk_certDir ~ '/truststore.pem' }}"
+zk_env_file: "{{ zk_home ~ '/conf/zookeeper-env.sh' }}"
+zk_service_name:  "zookeeper.service"
+
+zk_superDigest:
+  username: "super"
+  password: "adminsecret"
+  
